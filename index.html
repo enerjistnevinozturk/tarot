@@ -549,7 +549,23 @@ function wrapText(g,text,x,y,maxW,lh){
 }
 function buildShareCanvas(){
   return new Promise(res=>{
-    const W=1080,H=1920;
+    const W=1080;
+    const paras=(state.lastSummaryHtml||'').split(/<\/p>/).map(x=>x.replace(/<[^>]+>/g,'').trim()).filter(Boolean);
+    const measure=document.createElement('canvas').getContext('2d');
+    measure.font='34px Georgia';
+    const LH=46, PGAP=22, TW=W-200;
+    const lineSets=paras.map(p=>{
+      const words=p.split(' '); const lines=[]; let line='';
+      words.forEach(w=>{ const t=line?line+' '+w:w; if(measure.measureText(t).width>TW && line){ lines.push(line); line=w; } else line=t; });
+      if(line) lines.push(line);
+      return lines;
+    });
+    const textH=lineSets.reduce((acc,ls)=>acc+ls.length*LH+PGAP,0);
+    const n=state.picked.length, cols=Math.min(n,3), rows=Math.ceil(n/cols);
+    const cw=Math.min(300,(W-160)/cols-30), ch=cw*1.6;
+    const startY=430;
+    const cardsBlock=rows*(ch+40);
+    const H=Math.max(1920, startY+cardsBlock+60+textH+200);
     const c=document.createElement('canvas'); c.width=W; c.height=H;
     const g=c.getContext('2d');
     const grd=g.createLinearGradient(0,0,W,H);
@@ -557,12 +573,9 @@ function buildShareCanvas(){
     g.fillStyle=grd; g.fillRect(0,0,W,H);
     g.textAlign='center';
     g.fillStyle='#ff5ad6'; g.font='bold 96px Georgia'; g.fillText('Tarot',W/2,190);
-    g.fillStyle='#c9b6ea'; g.font='44px Georgia'; g.fillText('@by ANL',W/2,255);
+    g.fillStyle='#c9b6ea'; g.font='44px Georgia'; g.fillText('Nevin Öztürk',W/2,255);
     const t=TOPICS.find(x=>x.id===state.topic);
     g.fillStyle='#f7eaff'; g.font='bold 60px Georgia'; g.fillText(t.label,W/2,370);
-    const n=state.picked.length, cols=Math.min(n,3), rows=Math.ceil(n/cols);
-    const cw=Math.min(300,(W-160)/cols-30), ch=cw*1.6;
-    const startY=430;
     const jobs=state.picked.map((p,i)=>new Promise(r=>{
       const img=new Image();
       img.onload=()=>r({img,p,i}); img.onerror=()=>r({img:null,p,i});
@@ -580,12 +593,17 @@ function buildShareCanvas(){
         g.drawImage(img,x,y,cw,ch);
         g.restore();
       });
-      const textY=startY+rows*(ch+40)+60;
-      g.fillStyle='#f7eaff'; g.font='40px Georgia';
-      const lines=(state.lastSummaryText||'').trim();
-      wrapText(g,lines,W/2,textY,W-200,56);
+      let y=startY+cardsBlock+60;
+      g.textAlign='center';
+      lineSets.forEach(ls=>{
+        ls.forEach(line=>{
+          g.fillStyle='#f7eaff'; g.font='34px Georgia';
+          g.fillText(line,W/2,y); y+=LH;
+        });
+        y+=PGAP;
+      });
       g.fillStyle='#c9b6ea'; g.font='36px Georgia';
-      g.fillText('@by ANL ✨',W/2,H-120);
+      g.fillText('📸 Instagram: @enerjistnevinozturk',W/2,H-100);
       res(c);
     });
   });
@@ -598,13 +616,17 @@ function shareCard(){
 }
 function shareCardNative(){
   buildShareCanvas().then(c=>c.toBlob(async b=>{
+    // Önce görseli indir
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(b); a.download='tarot-yorum.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    // Destekleniyorsa paylaşım menüsünü de aç
     const file=new File([b],'tarot-yorum.png',{type:'image/png'});
     if(navigator.canShare && navigator.canShare({files:[file]})){
       try{ await navigator.share({files:[file],title:'Tarot'}); }catch(e){}
-    }else{ shareCard(); }
+    }
   },'image/png'));
 }
-
 function makeCard(c, rev=false){
   const el=document.createElement('div');
   el.className='card'+(rev?' rev':'');
@@ -841,7 +863,7 @@ function showResult(){
     </div>`;
   });
   const summaryHtml=buildSummary(t,rev,major);
-  state.lastSummaryText=ADVICE_S[state.topic];
+  state.lastSummaryHtml=summaryHtml;
   html+=`<div class="reading summary"><h4>Genel Yorum</h4>${summaryHtml}</div>
   <p class="disclaimer">Bu yorum eğlence ve öz farkındalık amaçlıdır. Sağlık, hukuk ve finans gibi önemli kararlarınızda uzman görüşü almanızı öneririm.</p>
   <button class="btn" onclick="shareCard()">📥 Görseli İndir</button>
