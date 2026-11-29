@@ -251,6 +251,10 @@ header .logo{width:136px!important;height:136px!important}
 /* Fotoğrafın üst kenarı logonun üst kenarı ile aynı hizada */
 .photo-deco{top:140px!important}
 @media (min-width:1100px){.expert-panel{top:430px!important}}
+/* Açık temada koyu kutular okunur olsun */
+.badge{background:#ede2f9;color:#5b2a86;border:1px solid #d6c3ea}
+.ori{background:#ede2f9;color:#5b2a86}
+#customCount{background:#ffffff!important;color:#3f3350!important}
 </style>
 </head>
 <body>
@@ -814,7 +818,7 @@ function renderCounts(){
     <div class="choices">
       ${[3,5,7,10,12,13].map(n=>`<button class="choice" onclick="pickCount(${n})">${COUNTS[n].label}${t.rec===n?'<span class="badge">Önerilen</span>':''}<small>${COUNTS[n].desc}</small></button>`).join('')}
       <div class="choice" style="cursor:default">15 Kart Ve Üzeri<small>Karmaşık düzenler veya çok katmanlı hikaye çalışmaları (ilişki dinamikleri, zaman çizelgeleri, çoklu bakış açıları)</small>
-        <div style="margin-top:8px"><input id="customCount" type="number" min="15" max="78" value="15" style="width:80px;padding:6px;border-radius:8px;border:1px solid var(--line);background:#120c1f;color:var(--text)"> <button class="btn" style="margin:0" onclick="pickCustom()">Aç</button></div>
+        <div style="margin-top:8px"><input id="customCount" type="number" min="15" max="78" value="15" style="width:80px;padding:6px;border-radius:8px;border:1px solid var(--line);background:#ffffff;color:#3f3350"> <button class="btn" style="margin:0" onclick="pickCustom()">Aç</button></div>
       </div>
     </div>
     <button class="btn alt" onclick="fortuneStart()">← Konuyu Değiştir</button>
